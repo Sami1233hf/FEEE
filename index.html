@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>متجر إلكتروني بسيط — Demo</title>
+  <meta name="description" content="مشروع متجر إلكتروني تعليمي — HTML, CSS, JS. يحتوي على قائمة منتجات، سلة مشتريات (محلية)، وواجهة بحث/فرز.">
+  <style>
+    :root{--main:#0b7cff;--accent:#ff6b35;--bg:#f5f7fb;--card:#fff;--text:#0b1320}
+    *{box-sizing:border-box}
+    body{font-family:Arial, Helvetica, sans-serif;background:var(--bg);color:var(--text);margin:0}
+    .container{max-width:1100px;margin:20px auto;padding:16px}
+    header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .brand{display:flex;gap:10px;align-items:center}
+    .logo{width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--main),#6aa8ff);color:white;display:flex;align-items:center;justify-content:center;font-weight:700}
+    nav{display:flex;gap:8px;align-items:center}
+    nav button{background:transparent;border:1px solid rgba(11,92,255,0.12);padding:8px 10px;border-radius:8px}
+    .hero{display:grid;grid-template-columns:1fr 280px;gap:18px;margin-top:18px}
+    .search{display:flex;gap:8px}
+    input[type=search]{flex:1;padding:10px;border-radius:8px;border:1px solid rgba(11,92,255,0.08)}
+    .filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .products{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px}
+    .card{background:var(--card);padding:12px;border-radius:12px;box-shadow:0 6px 18px rgba(11,15,30,0.05)}
+    .card img{width:100%;height:150px;object-fit:cover;border-radius:8px}
+    .price{font-weight:700;margin-top:8px}
+    .add{background:var(--accent);color:white;padding:8px;border-radius:8px;border:none;margin-top:8px;cursor:pointer}
+    .cart-btn{position:relative}
+    .cart-count{position:absolute;top:-6px;left:-6px;background:#ff3b3b;color:white;border-radius:50%;padding:4px 6px;font-size:12px}
+    /* سلة المشتريات */
+    #cartModal{display:none;position:fixed;inset:0;background:rgba(2,6,23,0.5);align-items:center;justify-content:center;padding:16px}
+    #cartModal .modal{width:100%;max-width:800px;background:var(--card);border-radius:12px;padding:16px}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;text-align:right;border-bottom:1px solid rgba(11,15,30,0.04)}
+    .qty{display:flex;gap:6px;align-items:center}
+    .empty{color:#6b7280;text-align:center;padding:24px}
+    footer{margin-top:24px;text-align:center;color:#6b7280}
+    @media(max-width:900px){.hero{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">EK</div>
+        <div>
+          <div style="font-weight:700">متجر إلكتروني تعليمي</div>
+          <div style="font-size:12px;color:#6b7280">مشروع جاهز للعرض — يمكن تخصيصه</div>
+        </div>
+      </div>
+      <nav>
+        <button onclick="openCart()" class="cart-btn">🛒 سلة التسوق <span id="cartCount" class="cart-count">0</span></button>
+        <button onclick="clearStore()">مسح المقتنيات</button>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h2>المنتجات</h2>
+            <div style="font-size:14px;color:#6b7280">جميع الأسعار بالدينار الافتراضي</div>
+          </div>
+
+          <div class="search" style="margin-top:8px">
+            <input id="q" type="search" placeholder="ابحث عن منتج..." oninput="renderProducts()">
+            <select id="sort" onchange="renderProducts()">
+              <option value="default">فرز: الافتراضي</option>
+              <option value="price-asc">السعر صاعد</option>
+              <option value="price-desc">السعر تنازلي</option>
+            </select>
+          </div>
+
+          <div class="filters">
+            <label><input type="checkbox" value="electronics" onchange="renderProducts()"> إلكترونيات</label>
+            <label><input type="checkbox" value="clothes" onchange="renderProducts()"> ملابس</label>
+            <label><input type="checkbox" value="home" onchange="renderProducts()"> منزل</label>
+            <label><input type="checkbox" id="onSale" onchange="renderProducts()"> عروض</label>
+          </div>
+
+          <div id="products" class="products" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+      <aside>
+        <div class="card">
+          <h3>موجز السلة</h3>
+          <p id="miniTotal">إجمالي: 0</p>
+          <button onclick="openCart()" class="add">افتح السلة</button>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h4>معلومات البائع</h4>
+          <p style="color:#6b7280">SAMI ACHAK — متجر تجريبي للتعلم</p>
+        </div>
+      </aside>
+    </section>
+
+    <div id="cartModal">
+      <div class="modal card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3>سلة التسوق</h3>
+          <div><button onclick="closeCart()">✕ إغلاق</button></div>
+        </div>
+        <div id="cartContent"></div>
+        <div style="text-align:left;margin-top:12px">
+          <button onclick="checkout()" class="add">إتمام الشراء</button>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <small>© 2025 متجر تعليمي — تم إنجازه لأغراض تعليمية</small>
+    </footer>
+  </div>
+
+  <script>
+    // بيانات منتجات تجريبية
+    const productsDB = [
+      {id:1,title:'سماعات لاسلكية',category:'electronics',price:45,desc:'سماعات مريحة وعالية الجودة',img:'https://picsum.photos/seed/e1/600/400',sale:true},
+      {id:2,title:'قميص رياضي',category:'clothes',price:25,desc:'قميص خفيف للرياضة',img:'https://picsum.photos/seed/e2/600/400',sale:false},
+      {id:3,title:'مخدة ناعمة',category:'home',price:15,desc:'مخدة مريحة للنوم',img:'https://picsum.photos/seed/e3/600/400',sale:true},
+      {id:4,title:'سماعة أذن صغيرة',category:'electronics',price:30,desc:'سماعة أذن صغيرة ومريحة',img:'https://picsum.photos/seed/e4/600/400',sale:false},
+      {id:5,title:'جاكيت شتوي',category:'clothes',price:60,desc:'جاكيت دافئ للموسم البارد',img:'https://picsum.photos/seed/e5/600/400',sale:false},
+      {id:6,title:'مفارش طاولة',category:'home',price:12,desc:'مفارش أنيقة للمائدة',img:'https://picsum.photos/seed/e6/600/400',sale:false}
+    ];
+
+    // سلة مشتريات مخزنة في localStorage
+    const CART_KEY = 'demo_cart_v1';
+    let cart = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+
+    function saveCart(){ localStorage.setItem(CART_KEY, JSON.stringify(cart)); renderMini(); }
+    function addToCart(id){
+      const p = productsDB.find(x=>x.id===id);
+      const item = cart.find(i=>i.id===id);
+      if(item) item.qty++;
+      else cart.push({id:p.id,title:p.title,price:p.price,qty:1});
+      saveCart();
+      alert('تمت الإضافة إلى السلة');
+    }
+    function renderProducts(){
+      const q = document.getElementById('q').value.trim().toLowerCase();
+      const sort = document.getElementById('sort').value;
+      const checked = Array.from(document.querySelectorAll('.filters input[type=checkbox]:checked')).map(i=>i.value);
+      const onSale = document.getElementById('onSale').checked;
+      let list = productsDB.filter(p=>{
+        if(q && ! (p.title.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q))) return false;
+        if(checked.length && !checked.includes(p.category)) return false;
+        if(onSale && !p.sale) return false;
+        return true;
+      });
+      if(sort==='price-asc') list.sort((a,b)=>a.price-b.price);
+      if(sort==='price-desc') list.sort((a,b)=>b.price-a.price);
+      const el = document.getElementById('products'); el.innerHTML='';
+      list.forEach(p=>{
+        const div = document.createElement('div'); div.className='card';
+        div.innerHTML = `
+          <img src="${p.img}" alt="${p.title}">
+          <h4>${p.title}</h4>
+          <div style="color:#6b7280">${p.desc}</div>
+          <div class="price">${p.price} د.و</div>
+          <button class="add" onclick="addToCart(${p.id})">أضف إلى السلة</button>
+        `;
+        el.appendChild(div);
+      });
+      if(list.length===0) el.innerHTML='<div class="empty">لا توجد منتجات مطابقة.</div>';
+    }
+
+    function renderMini(){
+      const count = cart.reduce((s,i)=>s+i.qty,0);
+      document.getElementById('cartCount').textContent = count;
+      const total = cart.reduce((s,i)=>s + i.price*i.qty,0);
+      document.getElementById('miniTotal').textContent = 'إجمالي: ' + total + ' د.و';
+    }
+
+    function openCart(){
+      document.getElementById('cartModal').style.display='flex';
+      renderCart();
+    }
+    function closeCart(){ document.getElementById('cartModal').style.display='none'; }
+
+    function renderCart(){
+      const el = document.getElementById('cartContent');
+      if(cart.length===0){ el.innerHTML='<div class="empty">السلة فارغة.</div>'; return }
+      let html = '<table><thead><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th></th></tr></thead><tbody>';
+      cart.forEach(item=>{
+        html += `<tr><td>${item.title}</td><td class="qty"><button onclick="changeQty(${item.id}, -1)">-</button><span>${item.qty}</span><button onclick="changeQty(${item.id}, 1)">+</button></td><td>${item.price}</td><td>${item.price*item.qty}</td><td><button onclick="removeItem(${item.id})">حذف</button></td></tr>`;
+      });
+      const total = cart.reduce((s,i)=>s + i.price*i.qty,0);
+      html += `</tbody></table><div style="text-align:left;margin-top:8px;font-weight:700">المجموع: ${total} د.و</div>`;
+      el.innerHTML = html;
+    }
+
+    function changeQty(id,delta){
+      const it = cart.find(i=>i.id===id);
+      if(!it) return; it.qty += delta; if(it.qty<=0) cart = cart.filter(i=>i.id!==id);
+      saveCart(); renderCart();
+    }
+    function removeItem(id){ cart = cart.filter(i=>i.id!==id); saveCart(); renderCart(); }
+
+    function checkout(){
+      if(cart.length===0){ alert('السلة فارغة.'); return }
+      alert('عملية الشراء تم محاكاتها — شكراً لك!'); cart = []; saveCart(); renderCart(); closeCart();
+    }
+
+    function clearStore(){ if(confirm('مسح السلة؟')){ cart=[]; saveCart(); renderMini(); alert('تم المسح'); } }
+
+    // ربط الأحداث والتحميل الأولي
+    document.addEventListener('DOMContentLoaded', ()=>{ renderProducts(); renderMini(); });
+  </script>
+</body>
+</html>
